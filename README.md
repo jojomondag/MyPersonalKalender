@@ -4,6 +4,8 @@ A personal weekly calendar application built with C++17 and Qt6 Widgets.
 
 ![Dark themed weekly calendar with real-time tracking](https://img.shields.io/badge/Qt-6.8.3-green?logo=qt) ![C++17](https://img.shields.io/badge/C%2B%2B-17-blue?logo=cplusplus) ![Windows](https://img.shields.io/badge/Platform-Windows-lightgrey?logo=windows)
 
+![My Personal Kalender](Marketing/StartPage%201.0.png)
+
 ## Features
 
 - **Live Banner** — Displays the current week number, day, time (with AM/PM), and month/year at the top
