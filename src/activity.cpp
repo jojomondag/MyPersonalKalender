@@ -1,118 +1,104 @@
 #include "activity.h"
-#include <QJsonDocument>
-#include <QFile>
-#include <QUuid>
+#include "theme.h"
+#include "date_utils.h"
+#include <nlohmann/json.hpp>
+#include <fstream>
+#include <random>
+#include <sstream>
+#include <iomanip>
 
-// --- Activity ---
+using json = nlohmann::json;
 
-QJsonObject Activity::toJson() const
-{
-    QJsonObject obj;
-    obj["id"] = id;
-    obj["title"] = title;
-    obj["dayOfWeek"] = dayOfWeek;
-    obj["startTime"] = startTime.toString("HH:mm");
-    obj["endTime"] = endTime.toString("HH:mm");
-    obj["color"] = color.name();
-    return obj;
+std::string ActivityManager::generateId() {
+    static std::mt19937 rng(std::random_device{}());
+    static std::uniform_int_distribution<uint32_t> dist;
+    std::ostringstream ss;
+    ss << std::hex << std::setfill('0');
+    ss << std::setw(8) << dist(rng) << "-";
+    ss << std::setw(4) << (dist(rng) & 0xFFFF) << "-";
+    ss << std::setw(4) << (dist(rng) & 0xFFFF) << "-";
+    ss << std::setw(4) << (dist(rng) & 0xFFFF) << "-";
+    ss << std::setw(8) << dist(rng) << std::setw(4) << (dist(rng) & 0xFFFF);
+    return ss.str();
 }
 
-Activity Activity::fromJson(const QJsonObject &obj)
-{
-    Activity a;
-    a.id = obj["id"].toString();
-    a.title = obj["title"].toString();
-    a.dayOfWeek = obj["dayOfWeek"].toInt();
-    a.startTime = QTime::fromString(obj["startTime"].toString(), "HH:mm");
-    a.endTime = QTime::fromString(obj["endTime"].toString(), "HH:mm");
-    a.color = QColor(obj["color"].toString());
-    return a;
+void ActivityManager::addActivity(const Activity& a) {
+    Activity act = a;
+    if (act.id.empty()) act.id = generateId();
+    m_activities.push_back(act);
 }
 
-// --- ActivityManager ---
-
-ActivityManager::ActivityManager()
-{
-}
-
-void ActivityManager::addActivity(const Activity &activity)
-{
-    Activity a = activity;
-    a.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    m_activities.append(a);
-}
-
-void ActivityManager::removeActivity(const QString &id)
-{
-    for (int i = 0; i < m_activities.size(); ++i) {
-        if (m_activities[i].id == id) {
-            m_activities.removeAt(i);
-            return;
-        }
+void ActivityManager::removeActivity(const std::string& id) {
+    for (auto it = m_activities.begin(); it != m_activities.end(); ++it) {
+        if (it->id == id) { m_activities.erase(it); return; }
     }
 }
 
-void ActivityManager::updateActivity(const Activity &activity)
-{
-    for (int i = 0; i < m_activities.size(); ++i) {
-        if (m_activities[i].id == activity.id) {
-            m_activities[i] = activity;
-            return;
-        }
+void ActivityManager::updateActivity(const Activity& a) {
+    for (auto& act : m_activities) {
+        if (act.id == a.id) { act = a; return; }
     }
 }
 
-QVector<Activity> ActivityManager::activitiesForDay(int dayOfWeek) const
-{
-    QVector<Activity> result;
-    for (const Activity &a : m_activities) {
-        if (a.dayOfWeek == dayOfWeek) {
-            result.append(a);
+std::vector<Activity> ActivityManager::activitiesForDate(Date d) const {
+    int dow = d.dayOfWeek();
+    std::vector<Activity> result;
+    for (const auto& a : m_activities) {
+        if (a.recurring) {
+            if (a.dayOfWeek == dow) result.push_back(a);
+        } else {
+            if (a.date == d) result.push_back(a);
         }
     }
     return result;
 }
 
-QVector<Activity> ActivityManager::allActivities() const
-{
-    return m_activities;
+void ActivityManager::saveToFile(const std::string& path) {
+    json arr = json::array();
+    for (const auto& a : m_activities) {
+        json obj;
+        obj["id"] = a.id;
+        obj["title"] = a.title;
+        obj["dayOfWeek"] = a.dayOfWeek;
+        obj["date"] = a.date.format();
+        obj["recurring"] = a.recurring;
+        obj["startTime"] = Time(a.startMins).format();
+        obj["endTime"] = Time(a.endMins).format();
+        obj["color"] = DrawHelper::ColorToHex(a.color);
+        arr.push_back(obj);
+    }
+    std::ofstream f(path);
+    if (f.is_open()) f << arr.dump(2);
 }
 
-void ActivityManager::saveToFile(const QString &filePath)
-{
-    QJsonArray array;
-    for (const Activity &a : m_activities) {
-        array.append(a.toJson());
-    }
+void ActivityManager::loadFromFile(const std::string& path) {
+    std::ifstream f(path);
+    if (!f.is_open()) return;
 
-    QJsonDocument doc(array);
-    QFile file(filePath);
-    if (file.open(QIODevice::WriteOnly)) {
-        file.write(doc.toJson());
-        file.close();
-    }
-}
-
-void ActivityManager::loadFromFile(const QString &filePath)
-{
-    QFile file(filePath);
-    if (!file.open(QIODevice::ReadOnly)) {
-        return;
-    }
-
-    QByteArray data = file.readAll();
-    file.close();
-
-    QJsonDocument doc = QJsonDocument::fromJson(data);
-    if (!doc.isArray()) {
-        return;
-    }
+    json arr;
+    try { arr = json::parse(f); } catch (...) { return; }
+    if (!arr.is_array()) return;
 
     m_activities.clear();
-    QJsonArray array = doc.array();
-    for (const QJsonValue &val : array) {
-        if (val.isObject()) {
-            m_activities.append(Activity::fromJson(val.toObject()));
+    for (const auto& obj : arr) {
+        if (!obj.is_object()) continue;
+        Activity a;
+        a.id = obj.value("id", "");
+        a.title = obj.value("title", "");
+        a.dayOfWeek = obj.value("dayOfWeek", 0);
+        a.startMins = Time::fromString(obj.value("startTime", "00:00")).mins;
+        a.endMins = Time::fromString(obj.value("endTime", "01:00")).mins;
+        a.color = DrawHelper::ColorFromHex(obj.value("color", "#e94560"));
+
+        // New fields — old entries without "date" become recurring
+        if (obj.contains("date")) {
+            a.date = Date::fromString(obj.value("date", ""));
+            a.recurring = obj.value("recurring", false);
+        } else {
+            a.recurring = true;
         }
+
+        if (a.id.empty()) a.id = generateId();
+        m_activities.push_back(a);
     }
 }

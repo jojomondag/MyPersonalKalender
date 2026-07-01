@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cmd.exe /c \"cd /d c:\\\\Users\\\\Josef\\\\Desktop\\\\MyPersonalKalender && build.bat\")",
+      "Bash(MSVC_ROOT=\"C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.50.35717\":*)",
+      "Bash(WINSDK=\"C:/Program Files \\(x86\\)/Windows Kits/10\")",
+      "Bash(WINSDK_VER=\"10.0.26100.0\")",
+      "Bash(QT_ROOT=\"C:/Qt/6.8.3/msvc2022_64\":*)",
+      "Bash(CMAKE=\"C:/Qt/Tools/CMake_64/bin/cmake.exe\":*)",
+      "Bash(NINJA=\"C:/Qt/Tools/Ninja/ninja.exe\":*)",
+      "Bash(__NEW_LINE_8d89dfe2b22543d7__ export INCLUDE=\"$MSVC_ROOT/include;$WINSDK/Include/$WINSDK_VER/ucrt;$WINSDK/Include/$WINSDK_VER/um;$WINSDK/Include/$WINSDK_VER/shared;$WINSDK/Include/$WINSDK_VER/winrt\")",
+      "Bash(export:*)",
+      "Bash(export PATH=\"$MSVC_ROOT/bin/Hostx64/x64:$WINSDK/bin/$WINSDK_VER/x64:$PATH\")",
+      "Bash(__NEW_LINE_8d89dfe2b22543d7__ mkdir -p \"c:/Users/Josef/Desktop/MyPersonalKalender/build\")",
+      "Bash(__NEW_LINE_8d89dfe2b22543d7__ echo \"=== Configuring ===\")",
+      "Bash(\"$CMAKE\":*)",
+      "Bash(__NEW_LINE_8d89dfe2b22543d7__ echo \"=== Building ===\")",
+      "Bash(\"$CMAKE\" --build . --config Release)",
+      "Bash(if exist build rmdir /s /q build)",
+      "Bash(cmd /c \"cd /d c:\\\\Users\\\\Josef\\\\Desktop\\\\MyPersonalKalender && build.bat\")",
+      "Bash(__NEW_LINE_5351a0c7a84ac730__ export INCLUDE=\"$MSVC_ROOT/include;$WINSDK/Include/$WINSDK_VER/ucrt;$WINSDK/Include/$WINSDK_VER/um;$WINSDK/Include/$WINSDK_VER/shared\")",
+      "Bash(__NEW_LINE_5351a0c7a84ac730__ cd \"c:/Users/Josef/Desktop/MyPersonalKalender/build\")",
+      "Bash(\"C:/Qt/Tools/CMake_64/bin/cmake.exe\" .. -G Ninja -DCMAKE_MAKE_PROGRAM=\"C:/Qt/Tools/Ninja/ninja.exe\" -DCMAKE_C_COMPILER=\"$MSVC_ROOT/bin/Hostx64/x64/cl.exe\" -DCMAKE_CXX_COMPILER=\"$MSVC_ROOT/bin/Hostx64/x64/cl.exe\" -DCMAKE_RC_COMPILER=\"$WINSDK/bin/$WINSDK_VER/x64/rc.exe\" -DCMAKE_MT=\"$WINSDK/bin/$WINSDK_VER/x64/mt.exe\" -DCMAKE_BUILD_TYPE=Release)"
+    ]
+  }
+}
